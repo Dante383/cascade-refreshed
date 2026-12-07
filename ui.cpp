@@ -657,8 +657,15 @@ void UI::keypadUpSlot()
 
 void UI::initToolkit()
 {
-  int qt_argc = 2;
-  static char *qt_argv[] = {(char *)"emu", (char *)"-qws"};
+  /* QApplication keeps references to argc/argv for its whole lifetime,
+     so both must outlive this function. */
+#ifdef Q_WS_QWS
+  static int qt_argc = 2;
+  static char *qt_argv[] = {(char *)"emu", (char *)"-qws", NULL};
+#else
+  static int qt_argc = 1;
+  static char *qt_argv[] = {(char *)"hiscanemu", NULL};
+#endif
   new QApplication(qt_argc, qt_argv);
 }
 
