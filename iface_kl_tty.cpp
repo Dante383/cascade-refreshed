@@ -15,6 +15,32 @@
 #include "serial.h"
 #include "cpu.h"
 #include "autotty.h"
+#include <chrono>
+
+/* KWP2000 fast init: TiniL = 25 ms low, then the rest of TWuP = 50 ms high
+   before the first byte. The emulated scanner drives these edges, but the
+   emulator only syncs to host time loosely, so on the wire they can come
+   out several ms short (seen: 22 ms low, 18 ms high), which ECUs reject.
+   We stretch pulses that look like a fast init to the spec minimum. */
+#define FAST_INIT_LOW_US      25000
+#define FAST_INIT_HIGH_US     25000
+/* low pulses in this window are treated as a fast init wake-up; 5-baud
+   init bits are 200 ms and are left alone */
+#define FAST_INIT_DETECT_MIN_US 10000
+#define FAST_INIT_DETECT_MAX_US 40000
+
+static int64_t now_us()
+{
+  return std::chrono::duration_cast<std::chrono::microseconds>(
+    std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+
+static void wait_until_us(int64_t deadline)
+{
+  /* busy-wait: sleeping has too coarse a granularity for this */
+  while (now_us() < deadline)
+    ;
+}
 
 IfaceKLTTY::IfaceKLTTY(Cpu *cpu, UI *ui, const char *driver) : IfaceKL(ui)
 {
@@ -47,6 +73,8 @@ void IfaceKLTTY::init()
   baudrate = 10400;
   atty->setBaudrate(10400);
   ignore_breaks = false;
+  break_start_us = break_end_us = 0;
+  fast_init_pending = false;
   last_check_input = 0;
   
   enable_read_thread = true;
@@ -141,6 +169,16 @@ void IfaceKLTTY::checkInput()
 void IfaceKLTTY::sendByte(uint8_t byte)
 {
   ignore_breaks = false;
+  if (fast_init_pending) {
+    /* first byte after a fast init wake-up: hold the line high long enough */
+    fast_init_pending = false;
+    int64_t high = now_us() - break_end_us;
+    if (high < FAST_INIT_HIGH_US) {
+      wait_until_us(break_end_us + FAST_INIT_HIGH_US);
+      DEBUG(IFACE, "fast init: high phase stretched from %d to %d us\n",
+            (int)high, (int)(now_us() - break_end_us));
+    }
+  }
   DEBUG(IFACE, "byte sent: %02X\n", byte);
   atty->sendByte(byte);
   /* add this byte to the echo buffer so it can be properly ignored */
@@ -159,10 +197,28 @@ void IfaceKLTTY::slowInitImminent()
 bool IfaceKLTTY::sendSlowInitBitwise(uint8_t bit)
 {
   ignore_breaks = true;
-  if (bit)
+  if (bit) {
+    int64_t low = now_us() - break_start_us;
+    if (break_start_us && low >= FAST_INIT_DETECT_MIN_US && low < FAST_INIT_LOW_US) {
+      wait_until_us(break_start_us + FAST_INIT_LOW_US);
+      DEBUG(IFACE, "fast init: low phase stretched from %d to %d us\n",
+            (int)low, (int)(now_us() - break_start_us));
+      low = now_us() - break_start_us;
+    }
     atty->clearBreak();
-  else
+    break_end_us = now_us();
+    fast_init_pending = break_start_us &&
+                        low >= FAST_INIT_DETECT_MIN_US && low <= FAST_INIT_DETECT_MAX_US;
+    break_start_us = 0;
+  }
+  else {
     atty->setBreak();
+    /* measured after the call: the break is on the wire once it returns;
+       a repeated "low" must not restart the measurement */
+    if (!break_start_us)
+      break_start_us = now_us();
+    fast_init_pending = false;
+  }
   return true;
 }
 

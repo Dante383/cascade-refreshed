@@ -38,6 +38,12 @@ private:
   bool ignore_breaks;
   uint64_t last_check_input;
   
+  /* host-side fast init (ISO 14230) timing enforcement, in microseconds
+     of a monotonic clock; see sendSlowInitBitwise() */
+  int64_t break_start_us;
+  int64_t break_end_us;
+  bool fast_init_pending;
+
   bool enable_read_thread;
   bool read_thread_quit;
   void *read_thread;
