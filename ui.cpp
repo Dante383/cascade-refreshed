@@ -12,6 +12,9 @@
 #include "lcd.h"
 #include "serial.h"
 #include <QtGui>
+#if QT_VERSION >= 0x050000
+#include <QtWidgets>
+#endif
 #ifdef Q_WS_QWS
 #include <QDirectPainter>
 #endif

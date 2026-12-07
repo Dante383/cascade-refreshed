@@ -3,10 +3,10 @@
 ######################################################################
 
 TEMPLATE = app
-TARGET = 
 DEPENDPATH += .
 INCLUDEPATH += .
 QT += network
+greaterThan(QT_MAJOR_VERSION, 4): QT += widgets concurrent
 
 # Input
 HEADERS += autotty.h \
@@ -53,7 +53,7 @@ SOURCES += autotty.cpp \
 QMAKE_CXXFLAGS += -I/usr/include/libusb-1.0
 QMAKE_CXXFLAGS_WARN_ON += -Wno-unused
 
-linux-*-g++ {
+linux {
   SOURCES += os_serial_linux.cpp os_linux.cpp
 }
 

@@ -223,10 +223,10 @@ int os_serial_find_port(const char *driver, char **tty_found)
         sh = os_serial_open(tty, false);
         if (sh >= 0 && tty_found)
         	*tty_found = strdup(tty);
-        delete tty;
+        delete[] tty;
         if (sh >= 0) {
           closedir(dir);
-          delete sysfs_dir;
+          delete[] sysfs_dir;
           return sh;
         }
       }

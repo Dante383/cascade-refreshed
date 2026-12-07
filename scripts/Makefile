@@ -1,12 +1,12 @@
 CXXFLAGS += -I..
-LDFLAGS += ../os_linux.cpp ../os_serial_linux.cpp
+LDLIBS += ../os_linux.cpp ../os_serial_linux.cpp ../os_serial.cpp
 SCRIPTS = dumpser
 ifeq "$(findstring noftdi,$(QMAKE_RULES))" ""
 CXXFLAGS += $(shell pkg-config --cflags libusb-1.0)
-LDFLAGS += -lftdi
+LDLIBS += -lftdi
 SCRIPTS += dumpftdi dumpserftdi
 endif
-all: $(SCRIPTS) iddump.exe
+all: $(SCRIPTS)
 clean:
 	rm -f $(SCRIPTS)
 iddump.exe: iddump.cpp ../win32hwid.cpp
