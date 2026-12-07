@@ -39,5 +39,23 @@ The `wm8650` and `win32` cross-compile targets are still in the Makefile but are
 ## Running
 
 ```bash
-./pc/hiscanemu roms/<rom>.DAT
+./pc/hiscanemu [-i <interface>] [-s <tty>] roms/<rom>.DAT
 ```
+
+Without `-i`, the emulator uses the `fake` interface (simulated vehicle). To talk to real hardware, pick one:
+
+| `-i`   | Interface                                                         |
+|--------|-------------------------------------------------------------------|
+| `ftdi` | K-line through an FT232 (0403:6001) via libftdi, bit-bang mode     |
+| `kl`   | K-line through a serial tty (`-s /dev/ttyUSB0`)                    |
+| `elm`  | ELM327 adapter on a serial tty (`-s <tty>`)                        |
+| `kcan` | K-CAN adapter on a serial tty (`-s <tty>`)                         |
+| `fake` | Simulated vehicle (default)                                       |
+
+For example, with an FT232 cable:
+
+```bash
+./pc/hiscanemu -i ftdi roms/<rom>.DAT
+```
+
+`-i ftdi` takes the device away from the `ftdi_sio` driver while it runs, so `/dev/ttyUSB0` disappears. Your user needs access to the raw USB device (on Debian/Ubuntu, membership in `plugdev`).
