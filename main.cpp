@@ -199,6 +199,11 @@ int main(int argc, char **argv)
     }
   }
   
+  /* KL/KCAN locate their port by kernel driver name (ignored on Windows,
+     where only FTDI D2XX devices are searched); default to FTDI. */
+  if (!tty && (iface_type == IFACE_KL || iface_type == IFACE_KCAN))
+    tty = "ftdi_sio";
+
   Interface *iface;
   switch (iface_type) {
     case IFACE_KL:

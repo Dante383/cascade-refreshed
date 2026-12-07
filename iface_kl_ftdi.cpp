@@ -14,6 +14,8 @@
 #include "serial.h"
 #include "cpu.h"
 #include "os.h"
+#include "ui.h"
+#include <stdio.h>
 
 IfaceKLFTDI::IfaceKLFTDI(Cpu *cpu, UI *ui, bool sampling) : IfaceKL(ui)
 {
@@ -27,6 +29,14 @@ IfaceKLFTDI::IfaceKLFTDI(Cpu *cpu, UI *ui, bool sampling) : IfaceKL(ui)
   if (ftdi_usb_open(&ftdic, 0x0403, 0x6001) < 0) {
     ERROR("unable to open FTDI device: %s\n", ftdi_get_error_string(&ftdic));
     exit(1);
+  }
+  {
+    char desc[64] = "", serial[32] = "", label[100];
+    ftdi_usb_get_strings(&ftdic, usb_device(ftdic.usb_dev), NULL, 0,
+                         desc, sizeof(desc), serial, sizeof(serial));
+    snprintf(label, sizeof(label), "%s %s", desc[0] ? desc : "FTDI", serial);
+    ui->setPort(label);
+    ui->setLED(LED_IFACE, true);
   }
   setBitbang(false);
   ftdi_set_line_property(&ftdic, BITS_8, STOP_BIT_1, NONE);

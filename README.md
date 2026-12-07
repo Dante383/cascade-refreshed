@@ -39,23 +39,25 @@ The `wm8650` and `win32` cross-compile targets are still in the Makefile but are
 ## Running
 
 ```bash
-./pc/hiscanemu [-i <interface>] [-s <tty>] roms/<rom>.DAT
+./pc/hiscanemu [-i <interface>] [-s <driver-or-tty>] roms/<rom>.DAT
 ```
 
-Without `-i`, the emulator uses the `fake` interface (simulated vehicle). To talk to real hardware, pick one:
+Without `-i`, the emulator uses the `fake` interface (simulated vehicle). To talk to a real ECU, pick one:
 
-| `-i`   | Interface                                                         |
-|--------|-------------------------------------------------------------------|
-| `ftdi` | K-line through an FT232 (0403:6001) via libftdi, bit-bang mode     |
-| `kl`   | K-line through a serial tty (`-s /dev/ttyUSB0`)                    |
-| `elm`  | ELM327 adapter on a serial tty (`-s <tty>`)                        |
-| `kcan` | K-CAN adapter on a serial tty (`-s <tty>`)                         |
-| `fake` | Simulated vehicle (default)                                       |
+| `-i`   | Interface                                                                 |
+|--------|---------------------------------------------------------------------------|
+| `kcan` | K-line + CAN through an FTDI serial cable (what the Windows release used)  |
+| `kl`   | K-line only through an FTDI serial cable                                  |
+| `ftdi` | K-line through an FT232 (0403:6001) via libftdi, bit-bang mode             |
+| `elm`  | ELM327 adapter; `-s` is the tty path, e.g. `-s /dev/ttyUSB0`              |
+| `fake` | Simulated vehicle (default)                                               |
 
-For example, with an FT232 cable:
+For `kcan` and `kl`, `-s` is the name of a **kernel USB-serial driver**, not a tty path: the emulator waits for a `ttyUSB*` port bound to that driver and picks it up when the cable is plugged in. It defaults to `ftdi_sio`, so with an FTDI cable this is all you need:
 
 ```bash
-./pc/hiscanemu -i ftdi roms/<rom>.DAT
+./pc/hiscanemu -i kcan roms/<rom>.DAT
 ```
 
-`-i ftdi` takes the device away from the `ftdi_sio` driver while it runs, so `/dev/ttyUSB0` disappears. Your user needs access to the raw USB device (on Debian/Ubuntu, membership in `plugdev`).
+The **Interface** box shows the port that was found (e.g. `/dev/ttyUSB0`), or `none` while it is still waiting.
+
+`-i ftdi` detaches the cable from `ftdi_sio` and does not reattach it on exit, so `/dev/ttyUSB0` disappears until you replug the cable. Using it needs access to the raw USB device (on Debian/Ubuntu, membership in `plugdev`).

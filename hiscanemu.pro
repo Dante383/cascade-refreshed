@@ -77,7 +77,7 @@ QMAKE_CXXFLAGS_RELEASE += -DNDEBUG -O3 -fomit-frame-pointer
 QMAKE_CXXFLAGS_DEBUG += -O3
 
 !noftdi {
-  LIBS += -lftdi
+  LIBS += -lftdi -lusb
   DEFINES += HAVE_FTDI
   SOURCES += iface_kl_ftdi.cpp
   HEADERS += iface_kl_ftdi.h
